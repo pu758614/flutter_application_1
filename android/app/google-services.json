@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1081702815722",
+    "project_id": "bibl-d1b5d",
+    "storage_bucket": "bibl-d1b5d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1081702815722:android:276f5d657f4215d8a88493",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnzdxU0NGrV4JCWD8Ob5uq4rbI2Eq3xQk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
