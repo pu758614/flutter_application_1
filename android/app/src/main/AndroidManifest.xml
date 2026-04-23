@@ -31,6 +31,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- LINE SDK Channel ID -->
+        <meta-data
+            android:name="com.linecorp.linesdk.ChannelId"
+            android:value="2009872782" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

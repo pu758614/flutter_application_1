@@ -143,6 +143,13 @@ class _BookTile extends StatelessWidget {
           childrenPadding:
               const EdgeInsets.fromLTRB(12, 0, 12, 16),
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+              child: Text(
+                '短按打勾／長按開啟經文',
+                style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+              ),
+            ),
             _ChapterGrid(book: book, provider: provider),
           ],
         ),
@@ -181,59 +188,14 @@ class _ChapterGrid extends StatelessWidget {
         return GestureDetector(
           // 短按：打勾 / 取消
           onTap: () => provider.toggleChapter(book.id, chapter),
-          // 長按：顯示讀完時間 + 開啟閱讀頁
+          // 長按：直接開啟閱讀頁
           onLongPress: () {
-            showModalBottomSheet(
-              context: context,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              builder: (_) => SafeArea(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 40, height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${book.name} 第 $chapter 章',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    if (readTime != null)
-                      Text(
-                        '讀完時間：${readTime.year}/${readTime.month.toString().padLeft(2,'0')}/${readTime.day.toString().padLeft(2,'0')}  ${readTime.hour.toString().padLeft(2,'0')}:${readTime.minute.toString().padLeft(2,'0')}',
-                        style: TextStyle(color: Colors.grey.shade600),
-                      )
-                    else
-                      Text('尚未讀完',
-                          style: TextStyle(color: Colors.grey.shade500)),
-                    const SizedBox(height: 16),
-                    ListTile(
-                      leading: const Icon(Icons.menu_book_outlined),
-                      title: const Text('開啟閱讀'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ReadChapterScreen(
-                              book: book,
-                              chapter: chapter,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ReadChapterScreen(
+                  book: book,
+                  chapter: chapter,
                 ),
               ),
             );

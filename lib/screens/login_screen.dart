@@ -48,6 +48,31 @@ class LoginScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 56),
 
+                // 顯示 callback 錯誤（例如 LINE 登入失敗）
+                if (authProvider.error != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.error_outline, color: Colors.red.shade700, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            authProvider.error!,
+                            style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 if (authProvider.isLoading)
                   const Column(
                     children: [
@@ -89,16 +114,31 @@ class LoginScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // 匿名使用按鈕
+                  // LINE 登入按鈕
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.person_outline),
-                      label: const Text('匿名使用（資料儲存於此裝置）'),
-                      onPressed: () => context
-                          .read<auth_prov.AuthProvider>()
-                          .signInAnonymously(),
-                      style: OutlinedButton.styleFrom(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('使用 LINE 帳號登入'),
+                      onPressed: () async {
+                        await context
+                            .read<auth_prov.AuthProvider>()
+                            .signInWithLine();
+                        if (context.mounted &&
+                            context.read<auth_prov.AuthProvider>().error !=
+                                null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  '登入失敗：${context.read<auth_prov.AuthProvider>().error}'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF06C755),
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -109,7 +149,7 @@ class LoginScreen extends StatelessWidget {
 
                   const SizedBox(height: 24),
                   Text(
-                    'Google 登入可讓你在多裝置間同步讀經進度',
+                    '登入後可在多裝置間同步讀經進度',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: cs.onSurface.withValues(alpha: 0.45),

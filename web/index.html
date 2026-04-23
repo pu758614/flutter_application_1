@@ -19,6 +19,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,18 +30,37 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>flutter_application_1</title>
+  <!-- Google Sign-In -->
+  <meta name="google-signin-client_id" content="1081702815722-s9jch9216fje249ebkf9qre5g48790er.apps.googleusercontent.com">
+
+  <title>征服白波</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    /* Flutter app container */
+    flutter-view, flt-glass-pane {
+      width: 100% !important;
+      height: 100% !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    // LINE in-app browser cannot render Flutter CanvasKit properly.
+    if (/Line/i.test(navigator.userAgent)) {
+      alert('請點擊右下角選單「⋮」→「使用預設瀏覽器開啟」來使用本應用');
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

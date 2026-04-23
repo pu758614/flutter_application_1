@@ -9,6 +9,11 @@ import 'screens/login_screen.dart';
 import 'screens/record_screen.dart';
 import 'screens/settings_screen.dart';
 
+// 桌機版寬度門檻
+const _kDesktopBreakpoint = 720.0;
+// 內容區最大寬度（桌機）
+const _kContentMaxWidth = 900.0;
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -57,8 +62,13 @@ class _AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isSignedIn = context.watch<auth_prov.AuthProvider>().isSignedIn;
-    return isSignedIn ? const MainNavigation() : const LoginScreen();
+    final auth = context.watch<auth_prov.AuthProvider>();
+    if (!auth.isSignedIn && auth.isHandlingCallback) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return auth.isSignedIn ? const MainNavigation() : const LoginScreen();
   }
 }
 
@@ -72,37 +82,81 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0;
 
+  static const _labels = ['首頁', '紀錄', '設定'];
+  static const _icons = [
+    Icons.home_outlined,
+    Icons.edit_note_outlined,
+    Icons.settings_outlined,
+  ];
+  static const _selectedIcons = [
+    Icons.home,
+    Icons.edit_note,
+    Icons.settings,
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final isDesktop = width >= _kDesktopBreakpoint;
+
+    final pages = const [HomeScreen(), RecordScreen(), SettingsScreen()];
+
+    if (isDesktop) {
+      // ── 桌機版：左側 NavigationRail ──────────────────────
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (i) =>
+                  setState(() => _currentIndex = i),
+              labelType: NavigationRailLabelType.all,
+              leading: const SizedBox(height: 16),
+              destinations: List.generate(
+                3,
+                (i) => NavigationRailDestination(
+                  icon: Icon(_icons[i]),
+                  selectedIcon: Icon(_selectedIcons[i]),
+                  label: Text(_labels[i]),
+                ),
+              ),
+            ),
+            const VerticalDivider(width: 1),
+            // 內容區：置中 + 限制最大寬度
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: _kContentMaxWidth),
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: pages,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ── 手機版：底部 NavigationBar ────────────────────────
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: const [
-          HomeScreen(),
-          RecordScreen(),
-          SettingsScreen(),
-        ],
+        children: pages,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (i) => setState(() => _currentIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '首頁',
+        destinations: List.generate(
+          3,
+          (i) => NavigationDestination(
+            icon: Icon(_icons[i]),
+            selectedIcon: Icon(_selectedIcons[i]),
+            label: _labels[i],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.edit_note_outlined),
-            selectedIcon: Icon(Icons.edit_note),
-            label: '紀錄',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: '設定',
-          ),
-        ],
+        ),
       ),
     );
   }

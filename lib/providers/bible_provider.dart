@@ -15,14 +15,24 @@ class BibleProvider extends ChangeNotifier {
   // Firebase
   String? _firestoreUid;
 
+  /// SharedPreferences key prefix（依帳號區分快取）
+  String get _prefix => _firestoreUid != null ? '${_firestoreUid}_' : '';
+
   BibleProvider() {
-    // 監聽 Auth 狀態：使用者登入時自動從 Firestore 同步
+    // 監聽 Auth 狀態：使用者登入/切換時自動同步
     FirebaseAuth.instance.authStateChanges().listen((user) async {
       final newUid = user?.uid;
       if (newUid != _firestoreUid) {
         _firestoreUid = newUid;
-        if (newUid != null && _isLoaded) {
+        if (newUid != null) {
+          // 切換帳號：清空記憶體狀態，重新載入
+          _clearInMemory();
+          await _loadLocal();
           await _syncFromFirestore(newUid);
+        } else {
+          // 登出
+          _clearInMemory();
+          notifyListeners();
         }
       }
     });
@@ -139,26 +149,27 @@ class BibleProvider extends ChangeNotifier {
   }
 
   // ── 持久化 ───────────────────────────────────────────────
-  Future<void> load() async {
+  void _clearInMemory() {
+    _startDate = null;
+    _targetDays = 365;
+    _readChapters = {};
+    _readTimes = {};
+    _bibleVersion = 'unv';
+  }
+
+  /// 從 SharedPreferences 載入（使用帶 uid 前綴的 key）
+  Future<void> _loadLocal() async {
     final prefs = await SharedPreferences.getInstance();
-    final dateStr = prefs.getString('start_date');
+    final p = _prefix;
+    final dateStr = prefs.getString('${p}start_date');
     if (dateStr != null) {
       _startDate = DateTime.tryParse(dateStr);
-    } else {
-      // 第一次啟動：預設今天開始
-      _startDate = DateTime.now();
-      await prefs.setString(
-          'start_date', _startDate!.toIso8601String().split('T').first);
     }
-    _targetDays = prefs.getInt('target_days') ?? 365;
-    if (!prefs.containsKey('target_days')) {
-      await prefs.setInt('target_days', _targetDays);
-    }
-    _bibleVersion = prefs.getString('bible_version') ?? 'unv';
-    final list = prefs.getStringList('read_chapters') ?? [];
+    _targetDays = prefs.getInt('${p}target_days') ?? 365;
+    _bibleVersion = prefs.getString('${p}bible_version') ?? 'unv';
+    final list = prefs.getStringList('${p}read_chapters') ?? [];
     _readChapters = list.toSet();
-    // 載入時間戳記
-    final timeList = prefs.getStringList('read_times') ?? [];
+    final timeList = prefs.getStringList('${p}read_times') ?? [];
     _readTimes = {};
     for (final entry in timeList) {
       final sep = entry.lastIndexOf('|');
@@ -167,11 +178,14 @@ class BibleProvider extends ChangeNotifier {
       final dt = DateTime.tryParse(entry.substring(sep + 1));
       if (dt != null) _readTimes[key] = dt;
     }
-    _isLoaded = true;
+  }
 
-    // 若已登入，同步 Firestore（可能有雲端資料）
+  Future<void> load() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     _firestoreUid = uid;
+    await _loadLocal();
+    _isLoaded = true;
+
     if (uid != null) {
       await _syncFromFirestore(uid);
     } else {
@@ -180,16 +194,19 @@ class BibleProvider extends ChangeNotifier {
   }
 
   // ── Firestore 同步 ────────────────────────────────────────
-  /// 從 Firestore 載入，若雲端有資料則覆蓋本機；若無則上傳本機
+  /// 從 Firestore 載入，若雲端有資料則覆蓋本機；若無則設定預設值並上傳
   Future<void> _syncFromFirestore(String uid) async {
     try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
-          .get();
+          .get(const GetOptions(source: Source.server));
 
       if (!doc.exists || doc.data() == null) {
-        // 雲端無資料 → 把本機資料上傳
+        // 雲端無資料 → 全新帳號，設定預設值
+        if (_startDate == null) {
+          _startDate = DateTime.now();
+        }
         await _saveToFirestore();
       } else {
         final data = doc.data()!;
@@ -240,7 +257,7 @@ class BibleProvider extends ChangeNotifier {
         'bibleVersion': _bibleVersion,
         'chapters': chaptersMap,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      }, SetOptions(merge: true));
     } catch (_) {
       // 離線時靜默失敗，資料已儲存於本機
     }
@@ -248,23 +265,25 @@ class BibleProvider extends ChangeNotifier {
 
   Future<void> _saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    final p = _prefix;
     if (_startDate != null) {
       await prefs.setString(
-          'start_date', _startDate!.toIso8601String().split('T').first);
+          '${p}start_date', _startDate!.toIso8601String().split('T').first);
     }
-    await prefs.setInt('target_days', _targetDays);
-    await prefs.setString('bible_version', _bibleVersion);
+    await prefs.setInt('${p}target_days', _targetDays);
+    await prefs.setString('${p}bible_version', _bibleVersion);
     _saveToFirestore(); // fire-and-forget
   }
 
   Future<void> _saveReadChapters() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('read_chapters', _readChapters.toList());
+    final p = _prefix;
+    await prefs.setStringList('${p}read_chapters', _readChapters.toList());
     // 儲存時間戳記：格式 "bookId_chapter|ISO8601"
     final timeList = _readTimes.entries
         .map((e) => '${e.key}|${e.value.toIso8601String()}')
         .toList();
-    await prefs.setStringList('read_times', timeList);
+    await prefs.setStringList('${p}read_times', timeList);
     _saveToFirestore(); // fire-and-forget
   }
 }

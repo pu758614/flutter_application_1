@@ -307,14 +307,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // ────── 帳號區 ──────────────────────────────────────
           _AccountSection(
-            onLinkGoogle: () async {
+            onLinkLine: () async {
               final ap = context.read<auth_prov.AuthProvider>();
-              final ok = await ap.linkWithGoogle();
+              final ok = await ap.linkLine();
               if (!mounted) return;
               if (ok) {
-                _snack('已成功連結 Google 帳號！');
-              } else {
-                _snack(ap.error ?? '連結失敗', isError: true);
+                _snack('已成功綁定 LINE 帳號！');
+              } else if (ap.error != null) {
+                _snack(ap.error!, isError: true);
               }
             },
             onSignOut: () async {
@@ -453,25 +453,26 @@ class _DaysTile extends StatelessWidget {
 
 // ── 帳號管理區塊 ──────────────────────────────────────────────
 class _AccountSection extends StatelessWidget {
-  final VoidCallback onLinkGoogle;
   final VoidCallback onSignOut;
+  final VoidCallback onLinkLine;
 
   const _AccountSection({
-    required this.onLinkGoogle,
     required this.onSignOut,
+    required this.onLinkLine,
   });
 
   @override
   Widget build(BuildContext context) {
     final ap = context.watch<auth_prov.AuthProvider>();
+    final isLine = ap.isLineUser;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
           icon: Icons.account_circle_outlined,
           title: '帳號',
-          subtitle: ap.isAnonymous ? '匿名使用中' : '已與 Google 帳號連結',
-          color: Colors.teal,
+          subtitle: isLine ? '已使用 LINE 帳號登入' : '已使用 Google 帳號登入',
+          color: isLine ? const Color(0xFF06C755) : Colors.teal,
         ),
         const SizedBox(height: 10),
         Card(
@@ -481,41 +482,49 @@ class _AccountSection extends StatelessWidget {
             children: [
               ListTile(
                 leading: Icon(
-                  ap.isAnonymous
-                      ? Icons.person_outline
-                      : Icons.account_circle,
-                  color: ap.isAnonymous ? null : Colors.teal,
+                  Icons.account_circle,
+                  color: isLine ? const Color(0xFF06C755) : Colors.teal,
                 ),
                 title: Text(ap.displayName),
-                subtitle: ap.isAnonymous
-                    ? const Text('資料儲存於本裝置，連結 Google 可跨裝置同步')
-                    : Text(ap.user?.email ?? ''),
+                subtitle: Text(isLine ? 'LINE 帳號' : (ap.user?.email ?? '')),
               ),
-              const Divider(height: 1, indent: 16, endIndent: 16),
-              if (ap.isAnonymous) ...[
+              // Google 帳號 → 顯示綁定 LINE 選項
+              if (!isLine) ...[
+                const Divider(height: 1, indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.link, color: Colors.teal),
-                  title: const Text('連結 Google 帳號',
-                      style: TextStyle(color: Colors.teal)),
-                  subtitle: const Text('升級後 UID 不變，資料不會遺失'),
+                  leading: Icon(
+                    ap.hasLinkedLine ? Icons.check_circle : Icons.chat_bubble_outline,
+                    color: const Color(0xFF06C755),
+                  ),
+                  title: Text(
+                    ap.hasLinkedLine
+                        ? '已綁定 LINE：${ap.linkedLineDisplayName}'
+                        : '綁定 LINE 帳號',
+                    style: const TextStyle(color: Color(0xFF06C755)),
+                  ),
+                  subtitle: ap.hasLinkedLine
+                      ? const Text('之後可用 LINE 一鍵登入')
+                      : const Text('綁定後可從 LINE 登入同一帳號'),
                   trailing: ap.isLoading
                       ? const SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.chevron_right),
-                  onTap: ap.isLoading ? null : onLinkGoogle,
-                ),
-              ] else ...[
-                ListTile(
-                  leading:
-                      const Icon(Icons.logout, color: Colors.red),
-                  title: const Text('登出',
-                      style: TextStyle(color: Colors.red)),
-                  onTap: onSignOut,
+                      : ap.hasLinkedLine
+                          ? null
+                          : const Icon(Icons.chevron_right),
+                  onTap: ap.hasLinkedLine || ap.isLoading ? null : onLinkLine,
                 ),
               ],
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              ListTile(
+                leading:
+                    const Icon(Icons.logout, color: Colors.red),
+                title: const Text('登出',
+                    style: TextStyle(color: Colors.red)),
+                onTap: onSignOut,
+              ),
             ],
           ),
         ),

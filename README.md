@@ -19,6 +19,13 @@ flutter build apk --debug
 ```
 產出位置：`build\app\outputs\flutter-apk\`
 
+### 發布網頁版（Firebase Hosting）
+```bash
+flutter build web --release
+firebase deploy --only hosting
+```
+網址：https://bibl-d1b5d.web.app
+
 ### 其他
 ```bash
 # 安裝套件
